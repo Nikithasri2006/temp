@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>IoT Temperature & Humidity Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: Arial;
+            text-align: center;
+            background-color: #f4f4f4;
+        }
+        h2 {
+            margin-top: 20px;
+        }
+        canvas {
+            width: 90% !important;
+            max-width: 900px;
+            margin: auto;
+        }
+        .time {
+            font-size: 18px;
+            margin: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<h2>Real-Time Temperature & Humidity Dashboard</h2>
+<div class="time" id="datetime"></div>
+
+<canvas id="myChart"></canvas>
+
+<script>
+const channelID = "3236192";
+const readAPIKey = "GWYRWZQDHS1IWAMZ";
+
+const ctx = document.getElementById('myChart').getContext('2d');
+
+const myChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels: [],
+        datasets: [
+            {
+                label: 'Temperature (°C)',
+                borderColor: 'red',
+                data: [],
+                fill: false
+            },
+            {
+                label: 'Humidity (%)',
+                borderColor: 'blue',
+                data: [],
+                fill: false
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        scales: {
+            x: {
+                title: { display: true, text: "Date & Time" }
+            },
+            y: {
+                title: { display: true, text: "Value" }
+            }
+        }
+    }
+});
+
+function fetchData() {
+    fetch(`https://api.thingspeak.com/channels/${channelID}/feeds.json?api_key=${readAPIKey}&results=20`)
+        .then(response => response.json())
+        .then(data => {
+            const feeds = data.feeds;
+
+            myChart.data.labels = [];
+            myChart.data.datasets[0].data = [];
+            myChart.data.datasets[1].data = [];
+
+            feeds.forEach(feed => {
+                const date = new Date(feed.created_at);
+                const formatted = date.toLocaleString();
+
+                myChart.data.labels.push(formatted);
+                myChart.data.datasets[0].data.push(feed.field1); // Temperature
+                myChart.data.datasets[1].data.push(feed.field2); // Humidity
+            });
+
+            myChart.update();
+        });
+}
+
+// Update every 10 seconds
+setInterval(fetchData, 10000);
+fetchData();
+
+// Live Date & Time
+function updateTime() {
+    const now = new Date();
+    document.getElementById("datetime").innerHTML =
+        "Current Time: " + now.toLocaleString();
+}
+setInterval(updateTime, 1000);
+updateTime();
+</script>
+
+</body>
+</html>
